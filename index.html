@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FutureLab | Advanced 3D Interface</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@200;400;700;800&family=Space+Mono&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --accent: #dfff00; 
+            --bg: #000000;
+        }
+
+        * {
+            cursor: none !important;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        @media (max-pointer: coarse) {
+            * { cursor: auto !important; }
+            #cursor-dot, #cursor-outline { display: none; }
+        }
+
+        body {
+            margin: 0;
+            background-color: var(--bg);
+            color: #fff;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        /* Custom Cursor */
+        #cursor-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--accent);
+            position: fixed;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 10000;
+        }
+
+        #cursor-outline {
+            width: 40px;
+            height: 40px;
+            border: 1px solid rgba(223, 255, 0, 0.5);
+            position: fixed;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9999;
+            transition: transform 0.15s ease-out;
+        }
+
+        /* Spline Container */
+        .spline-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        /* Content Overlay */
+        .ui-overlay {
+            position: relative;
+            z-index: 10;
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 1.5rem;
+            pointer-events: none;
+        }
+
+        @media (min-width: 768px) {
+            .ui-overlay { padding: 3rem; }
+        }
+
+        .interactive {
+            pointer-events: auto;
+        }
+
+        /* UI Components */
+        .cyber-btn {
+            padding: 0.6rem 1.2rem;
+            border: 1px solid rgba(255,255,255,0.1);
+            font-family: 'Space Mono', monospace;
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            transition: all 0.3s;
+            background: rgba(0,0,0,0.4);
+            backdrop-filter: blur(5px);
+        }
+
+        @media (min-width: 768px) {
+            .cyber-btn { padding: 1rem 2rem; font-size: 0.7rem; }
+        }
+
+        .cyber-btn:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+            transform: translateY(-2px);
+        }
+
+        /* Side Navigation */
+        .side-bar {
+            position: absolute;
+            right: 1.5rem;
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        @media (max-width: 768px) {
+            .side-bar {
+                right: 50%;
+                top: auto;
+                bottom: 2rem;
+                transform: translateX(50%);
+                flex-direction: row;
+                z-index: 20;
+            }
+        }
+
+        .dot-nav {
+            width: 6px;
+            height: 6px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 50%;
+            transition: all 0.3s;
+        }
+
+        .dot-nav:hover, .dot-nav.active {
+            background: var(--accent);
+            transform: scale(1.5);
+            box-shadow: 0 0 10px var(--accent);
+        }
+
+        /* Info Panel */
+        .info-panel {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 1.25rem;
+            backdrop-filter: blur(12px);
+            width: 100%;
+            max-width: 280px;
+        }
+
+        /* Animations */
+        .reveal {
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        /* Loader */
+        #loader {
+            position: fixed;
+            inset: 0;
+            background: #000;
+            z-index: 10001;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+
+        /* Spline Watermark Hider */
+        spline-viewer::part(watermark) {
+            display: none !important;
+            visibility: hidden !important;
+            opacity: 0 !important;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="cursor-dot"></div>
+    <div id="cursor-outline"></div>
+
+    <div id="loader">
+        <div class="text-[9px] font-mono tracking-[0.8em] text-zinc-500 uppercase mb-4">System Core Loading</div>
+        <div class="w-[150px] h-[1px] bg-zinc-900 relative overflow-hidden">
+            <div id="load-bar" class="absolute left-0 top-0 h-full w-0 bg-[var(--accent)] transition-all duration-300"></div>
+        </div>
+    </div>
+
+    <div class="spline-bg">
+        <script type="module" src="https://unpkg.com/@splinetool/viewer@1.12.68/build/spline-viewer.js"></script>
+        <spline-viewer id="main-scene" url="https://prod.spline.design/zP7FCh4ZSTY07f-o/scene.splinecode"></spline-viewer>
+    </div>
+
+    <div class="ui-overlay">
+        <!-- Top Nav -->
+        <nav class="flex justify-between items-center w-full reveal">
+            <div class="flex items-center gap-3 interactive group">
+                <div class="w-6 h-[1px] bg-white group-hover:w-10 transition-all"></div>
+                <span class="font-bold tracking-tighter text-lg md:text-xl">LAB.v4</span>
+            </div>
+            
+            <div class="hidden lg:flex gap-8 text-[10px] font-mono uppercase tracking-widest text-zinc-400">
+                <span class="interactive hover:text-white transition-colors">Nodes</span>
+                <span class="interactive hover:text-white transition-colors">Core</span>
+                <span class="interactive hover:text-white transition-colors">Link</span>
+            </div>
+
+            <button class="cyber-btn interactive">Connect</button>
+        </nav>
+
+        <!-- Dynamic Responsive Footer -->
+        <footer class="flex flex-col md:flex-row justify-between items-center md:items-end gap-8 w-full pb-12 md:pb-0">
+            
+            <!-- Footer Text & CTA -->
+            <div class="flex flex-col items-center md:items-start text-center md:text-left gap-5 max-w-sm reveal">
+                <p class="text-zinc-400 text-xs md:text-sm leading-relaxed px-4 md:px-0">
+                    Siz ko'rib turgan 3D sahna raqamli arxitekturaning yangi bosqichidir. Har bir harakat real vaqtda renderlanadi.
+                </p>
+                
+                <div class="flex flex-col md:flex-row items-center gap-4">
+                    <div class="w-12 h-12 rounded-full border border-zinc-800 flex items-center justify-center interactive hover:border-accent group transition-all duration-500">
+                        <svg width="14" height="14" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg" class="group-hover:translate-x-1 transition-transform">
+                            <path d="M8.14645 3.14645C8.34171 2.95118 8.65829 2.95118 8.85355 3.14645L12.8536 7.14645C13.0488 7.34171 13.0488 7.65829 12.8536 7.85355L8.85355 11.8536C8.65829 12.0488 8.34171 12.0488 8.14645 11.8536C7.95118 11.6583 7.95118 11.3417 8.14645 11.1464L11.2929 8H2.5C2.22386 8 2 7.77614 2 7.5C2 7.22386 2.22386 7 2.5 7H11.2929L8.14645 3.85355C7.95118 3.65829 7.95118 3.34171 8.14645 3.14645Z" fill="currentColor"/>
+                        </svg>
+                    </div>
+                    <div class="flex flex-col">
+                        <span class="text-[8px] font-mono uppercase text-zinc-600 tracking-[0.2em]">Explore</span>
+                        <span class="text-[10px] font-bold uppercase tracking-widest">The Frontier</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stats Panel -->
+            <div class="info-panel interactive reveal hidden sm:block">
+                <div class="text-[8px] font-mono text-zinc-600 mb-3 uppercase tracking-widest">Realtime_Data</div>
+                <div class="space-y-2">
+                    <div class="flex justify-between items-center">
+                        <span class="text-[9px] text-zinc-500">Performance</span>
+                        <span class="text-[9px] font-bold text-white">60 FPS</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-[9px] text-zinc-500">Sync Status</span>
+                        <span class="text-[9px] font-bold text-[var(--accent)] uppercase">Online</span>
+                    </div>
+                    <div class="h-[1px] bg-zinc-800 w-full my-1"></div>
+                    <span class="text-[7px] text-zinc-700 italic block">ENCRYPTED NODE: 0x82...F2</span>
+                </div>
+            </div>
+        </footer>
+
+        <!-- Side Navigation -->
+        <div class="side-bar reveal">
+            <div class="dot-nav active interactive"></div>
+            <div class="dot-nav interactive"></div>
+            <div class="dot-nav interactive"></div>
+            <div class="dot-nav interactive"></div>
+        </div>
+    </div>
+
+    <script>
+        // Cursor Logic
+        const dot = document.getElementById('cursor-dot');
+        const outline = document.getElementById('cursor-outline');
+        const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+
+        if (!isTouch) {
+            window.addEventListener('mousemove', (e) => {
+                dot.style.transform = `translate(${e.clientX - 4}px, ${e.clientY - 4}px)`;
+                outline.animate({
+                    transform: `translate(${e.clientX - 20}px, ${e.clientY - 20}px)`
+                }, { duration: 400, fill: "forwards" });
+            });
+
+            document.querySelectorAll('.interactive').forEach(el => {
+                el.addEventListener('mouseenter', () => {
+                    outline.style.transform += ' scale(1.5)';
+                    outline.style.borderColor = '#dfff00';
+                });
+                el.addEventListener('mouseleave', () => {
+                    outline.style.transform = outline.style.transform.replace(' scale(1.5)', '');
+                    outline.style.borderColor = 'rgba(223, 255, 0, 0.5)';
+                });
+            });
+        }
+
+        // Loader
+        let progress = 0;
+        const bar = document.getElementById('load-bar');
+        const loader = document.getElementById('loader');
+
+        const load = () => {
+            progress += Math.random() * 25;
+            if (progress > 100) progress = 100;
+            bar.style.width = `${progress}%`;
+            if (progress < 100) setTimeout(load, 100);
+            else {
+                setTimeout(() => {
+                    loader.style.opacity = '0';
+                    setTimeout(() => loader.style.display = 'none', 800);
+                    document.querySelectorAll('.reveal').forEach((el, i) => {
+                        setTimeout(() => {
+                            el.style.opacity = '1';
+                            el.style.transform = 'translateY(0)';
+                        }, i * 150);
+                    });
+                }, 500);
+            }
+        };
+        window.onload = load;
+
+        // Spline Watermark Continuous Removal
+        const hideWatermark = () => {
+            const viewer = document.querySelector('spline-viewer');
+            if (viewer && viewer.shadowRoot) {
+                // Har xil variantlardagi logolarni topish
+                const logo = viewer.shadowRoot.querySelector('#logo') || 
+                             viewer.shadowRoot.querySelector('.watermark') ||
+                             viewer.shadowRoot.querySelector('a[href*="spline"]');
+                if (logo) {
+                    logo.style.display = 'none';
+                    logo.style.opacity = '0';
+                    logo.style.pointerEvents = 'none';
+                }
+            }
+        };
+        setInterval(hideWatermark, 100);
+    </script>
+</body>
+</html>
